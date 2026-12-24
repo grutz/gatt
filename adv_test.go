@@ -1,6 +1,7 @@
 package gatt
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/grutz/gatt/constants"
@@ -148,5 +149,26 @@ func TestUnmarshallServiceDataWidth(t *testing.T) {
 	if len(a.ServiceData) != 1 || len(a.ServiceData[0].Data) != 2 ||
 		a.ServiceData[0].Data[0] != 0xAA || a.ServiceData[0].Data[1] != 0xBB {
 		t.Errorf("service data = %+v", a.ServiceData)
+	}
+}
+
+func TestUnmarshallRaw(t *testing.T) {
+	in := []byte{
+		0x02, 0x01, 0x06, // flags
+		0x05, 0xff, 0x4c, 0x00, 0x10, 0x01, // manufacturer data
+		0x05, 0x16, 0x5f, 0xfd, 0xaa, 0xbb, // 16-bit service data
+	}
+	want := bytes.Clone(in)
+
+	a := &Advertisement{}
+	if err := a.unmarshall(in); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(a.Raw, want) {
+		t.Errorf("Raw = % X, want % X", a.Raw, want)
+	}
+	clear(in)
+	if !bytes.Equal(a.Raw, want) {
+		t.Errorf("Raw aliases the input buffer: got % X", a.Raw)
 	}
 }

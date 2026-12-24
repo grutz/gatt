@@ -1997,7 +1997,11 @@ type Advertisement struct {
 	SolicitedService []constants.UUID
 	Appearance       AppearanceData
 	AddressType      constants.AddressType
-	Raw              []byte
+	// Raw is a copy of the undecoded AD structures, with their length and type
+	// bytes. On Linux it holds the report's advertising data; for a SCAN_RSP
+	// event it holds the preceding advertisement followed by the scan response.
+	// It is nil on Darwin, where CoreBluetooth does not expose these bytes.
+	Raw []byte
 }
 
 // This is only used in Linux port.
@@ -2023,6 +2027,9 @@ func (a *Advertisement) unmarshall(b []byte) error {
 		return append(sd, serviceData)
 	}
 
+	// Cloned so that Raw does not alias the caller's buffer.
+	a.Raw = bytes.Clone(b)
+
 	for len(b) > 0 {
 		if len(b) < 2 {
 			return errors.New("invalid advertise data")
@@ -2037,7 +2044,6 @@ func (a *Advertisement) unmarshall(b []byte) error {
 		}
 
 		d := b[2:right]
-		a.Raw = d
 
 		// Depending upon the field type, decode the data.
 		switch t {
